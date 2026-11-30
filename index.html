@@ -335,6 +335,13 @@
     border: 1px solid var(--glass-border);
     backdrop-filter: blur(10px);
   }
+  .language-select {
+    color-scheme: dark;
+    cursor: pointer;
+  }
+  :root[data-theme="light"] .language-select { color-scheme: light; }
+  .language-select option { color: var(--text); background: var(--bg-2); }
+
   .btn-secondary:hover { background: var(--surface-hover); border-color: rgba(255,255,255,0.12); color: var(--text); }
 
   .btn-success {
@@ -1169,6 +1176,10 @@
     </div>
     <div class="header-actions">
       <a href="instruction.html" class="btn btn-secondary btn-sm">📘 Инструкция</a>
+      <select id="language-select" class="btn btn-secondary btn-sm language-select" aria-label="Язык">
+        <option value="ru" lang="ru">Русский</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+      </select>
       <a href="https://t.me/wb_profit_calc" target="_blank" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #0088cc, #005f8f);">📢 Telegram</a>
       <button class="btn btn-success btn-sm" onclick="toggleDonate()">💝 Отблагодарить</button>
       <button class="btn btn-secondary btn-sm" onclick="saveCalcToDisk()" title="Сохранить калькулятор как HTML-файл">💾 Сохранить</button>
@@ -1398,6 +1409,180 @@
 <button onclick="toggleDonate()">Закрыть</button></div></div>
 
 <script>
+const LANGUAGE_KEY = 'wb-profit-language';
+const supportedLanguages = ['ru', 'zh-CN'];
+const requestedLanguage = new URLSearchParams(location.search).get('lang');
+const savedChineseCopy = location.protocol === 'file:' && document.documentElement.lang === 'zh-CN';
+let preferredLanguage;
+try {
+  preferredLanguage = localStorage.getItem(LANGUAGE_KEY);
+} catch {
+  // A browser can block local storage, including for downloaded HTML files.
+}
+const language = savedChineseCopy ? 'zh-CN' : [requestedLanguage, preferredLanguage]
+  .find(candidate => supportedLanguages.includes(candidate)) ?? 'ru';
+const isChinese = language === 'zh-CN';
+if (supportedLanguages.includes(requestedLanguage) && !savedChineseCopy) {
+  try { localStorage.setItem(LANGUAGE_KEY, language); } catch { /* The URL still selects the language. */ }
+}
+
+const languageSelect = document.getElementById('language-select');
+languageSelect.value = language;
+languageSelect.setAttribute('aria-label', isChinese ? '界面语言' : 'Язык интерфейса');
+languageSelect.addEventListener('change', () => {
+  const selected = languageSelect.value;
+  if (!supportedLanguages.includes(selected)) return;
+  try { localStorage.setItem(LANGUAGE_KEY, selected); } catch { /* Fall back to the URL. */ }
+  const url = new URL(savedChineseCopy && selected === 'ru'
+    ? 'https://govadik.github.io/wb-profit-calc/' : location.href);
+  url.searchParams.set('lang', selected);
+  location.assign(url.href);
+});
+const chinese = {
+  "📘 Инструкция": "📘 使用指南",
+  "💝 Отблагодарить": "💝 支持作者",
+  "💾 Сохранить": "💾 保存",
+  "Сохранить калькулятор как HTML-файл": "将计算器保存为 HTML 文件",
+  "Переключить тему": "切换主题",
+  "Как пользоваться:": "使用方法",
+  "📘 Подробная инструкция по использованию →": "📘 查看详细使用指南 →",
+  "✅ Загружено 0 артикулов. Загрузите отчёт WB или нажмите «Демо».": "✅ 已加载 0 个商品。请导入 WB 报表或点击“演示”。",
+  "Перетащите файл сюда или нажмите для выбора": "拖放文件到此处，或点击选择文件",
+  "Поддерживаются: .xlsx, .xls, .csv (отчёты Wildberries)": "支持 Wildberries 报表格式：.xlsx、.xls、.csv",
+  "Выбрать файл": "选择文件",
+  "📋 Или вставьте данные из Excel (выделите всё в отчёте → Ctrl+C → сюда Ctrl+V):": "📋 也可以粘贴 Excel 数据：在报表中全选并按 Ctrl+C，再在此处按 Ctrl+V。",
+  "Артикул поставщика  Наименование товара  Кол-во  Цена розничная  ...": "供应商货号  商品名称  数量  零售价  …",
+  "Обработать вставку": "处理粘贴的数据",
+  "Продажа": "销售额",
+  "К перечислению": "应结算金额",
+  "Расходы WB": "WB 费用",
+  "Себестоимость": "成本",
+  "Чистая прибыль": "净利润",
+  "Рентабельность": "成本利润率",
+  "0 артикулов": "0 个商品",
+  "➕ Добавить": "➕ 添加",
+  "📊 Демо": "📊 演示",
+  "💰 Цены → Excel": "💰 导出成本至 Excel",
+  "📥 Цены ← Excel": "📥 从 Excel 导入成本",
+  "Выгрузить закупочные цены в Excel": "将采购单价导出到 Excel",
+  "Загрузить закупочные цены из Excel": "从 Excel 导入采购单价",
+  "🗑 Очистить": "🗑 清空",
+  "Артикул поставщика": "供应商货号",
+  "Код номенклатуры": "WB 商品编码",
+  "Название": "名称",
+  "Наименование": "商品名称",
+  "Артикул": "货号",
+  "Выручка": "销售收入",
+  "Кол-во": "数量",
+  "Прибыль": "利润",
+  "Рентаб.": "成本利润率",
+  "Комиссия": "佣金",
+  "Логистика": "物流费",
+  "Хранение": "仓储费",
+  "Штрафы": "罚款",
+  "Эквайринг": "支付手续费",
+  "Прочие удержания": "其他扣款",
+  "ИТОГО": "合计",
+  "в т.ч. Затраты WB": "其中：WB 费用",
+  "📭 Таблица пуста": "📭 暂无数据",
+  "Загрузите отчёт WB или нажмите «Демо»": "请导入 WB 报表或点击“演示”",
+  "История: 0 отчётов": "历史记录：0 份报表",
+  "📤 Скачать историю (CSV)": "📤 下载历史记录（CSV）",
+  "🗑 Очистить историю": "🗑 清空历史记录",
+  "🗑 Полная очистка цен и истории": "🗑 清空所有成本和历史记录",
+  "Дата / период": "日期 / 周期",
+  "Номер отчёта": "报表编号",
+  "📭 История пуста": "📭 暂无历史记录",
+  "Заполните «Номер отчёта» и нажмите «Сохранить в историю»": "填写报表编号后，点击“保存到历史记录”。",
+  "🔒 Ваши данные защищены": "🔒 数据保护",
+  "📍 Локальная обработка": "📍 本地处理",
+  "Все вычисления, разбор Excel/CSV файлов и подстановка себестоимости происходят прямо на вашем компьютере при помощи JavaScript. Данные финансового отчета не передаются в интернет.": "计算、解析 Excel / CSV 文件和填入成本均在您的浏览器中完成。财务报表数据不会上传。",
+  "🔑 Отсутствие API": "🔑 无需 API 密钥",
+  "Инструмент не запрашивает API-ключи от личного кабинета Wildberries. Это исключает риск кражи токенов или несанкционированного доступа к вашему магазину.": "工具无需 Wildberries 卖家后台的 API 密钥，也不会访问您的店铺账户。",
+  "💾 Хранение в браузере": "💾 在浏览器中保存",
+  "Введенная себестоимость артикулов сохраняется локально на вашем устройстве (в LocalStorage браузера). Она не отправляется на сторонние сервера.": "商品成本保存在当前设备的浏览器本地存储中，不会发送至第三方服务器。",
+  "Поддержать автора": "支持作者",
+  "Копировать": "复制",
+  "Закрыть": "关闭",
+  "Файл пустой или не содержит данных": "文件为空或未包含数据。",
+  "Ошибка чтения файла: ": "读取文件失败：",
+  "Недостаточно данных": "数据不足。",
+  "Не удалось найти колонки «Артикул» и «Кол-во» в файле. Проверьте, что загружен отчёт WB.": "未找到“货号”和“数量”列。请确认文件是 WB 报表。",
+  "Прочие удержания без привязки к артикулу (хранение, приёмка и т.п.)": "未关联商品的其他扣款（如仓储费、入库处理费）",
+  "Ошибка отображения таблицы: ": "显示表格失败：",
+  "Очистить всё?": "清空当前表格？",
+  "Футболка мужская черная XL, хлопок 100%": "男士黑色 T 恤，XL 码，100% 棉",
+  "Кроссовки Nike Air Max, размер 42-45": "Nike Air Max 运动鞋，42–45 码",
+  "Рюкзак городской 20л, водонепроницаемый": "20 升防水通勤背包",
+  "Демо-данные загружены. Попробуйте ввести себестоимость в жёлтые ячейки.": "已加载演示数据。请在黄色单元格中输入采购单价。",
+  "⚠️ Нет артикулов с ценами — сначала загрузите отчёт и/или заполните себестоимость.": "⚠️ 暂无包含成本的商品。请先导入报表或填写成本。",
+  "Ошибка чтения файла с ценами: ": "读取成本文件失败：",
+  "Файл с ценами пуст или не содержит данных.": "成本文件为空或未包含数据。",
+  "⚠️ Укажите номер отчёта, чтобы сохранить его в историю.": "⚠️ 请输入报表编号，再保存到历史记录。",
+  "⚠️ Сначала загрузите отчёт — таблица пуста.": "⚠️ 表格为空，请先导入报表。",
+  "✅ Все закупочные цены и история отчётов полностью очищены.": "✅ 所有采购成本和报表历史记录已清空。",
+  "Очистить всю историю отчётов?": "清空所有报表历史记录？",
+  "⚠️ История пуста — нечего выгружать.": "⚠️ 暂无可导出的历史记录。",
+  "Скопировано": "已复制",
+  "Тип документа": "单据类型",
+  "Дата продажи": "销售日期",
+  "Приёмка": "入库处理费",
+  "Участие в программе лояльности": "会员计划费用",
+  "Баллы программы лояльности": "会员积分",
+  "Корректировка вознаграждения WB": "WB 平台费用调整",
+  "Изменение срока перечисления": "结算周期调整",
+  "Компенсация скидки": "折扣补偿",
+  "Формула прибыли: (К перечислению − Логистика − Хранение − Штрафы − Прочие удержания) − (Себестоимость × Кол-во). «Прочие удержания» включают операции при приёмке, программу лояльности, удержанные баллы, корректировки ВВ и разовые изменения срока перечисления.": "利润 =（应结算金额 − 物流费 − 仓储费 − 罚款 − 其他扣款）−（单位成本 × 数量）。其他扣款包括入库处理费、会员计划费用、扣除的积分、WB 费用调整和一次性结算周期调整。",
+  "Формула прибыли: Выручка − Комиссия − Логистика − Хранение − Штрафы − Эквайринг − Прочие удержания − (Себестоимость × Кол-во) (колонка «К перечислению» не найдена). Прочие удержания включают приёмку, лояльность, корректировки ВВ и разовые удержания.": "未找到“应结算金额”列。利润 = 销售收入 − 佣金 − 物流费 − 仓储费 − 罚款 − 支付手续费 − 其他扣款 −（单位成本 × 数量）。其他扣款包括入库、会员计划、WB 费用调整和一次性扣款。",
+  " ⚠️ Колонка «К перечислению» не найдена. Прибыль считается как: Выручка − Комиссия − Логистика − Хранение − Штрафы − Эквайринг − Прочие удержания − (Себестоимость × Кол-во).": " ⚠️ 未找到“应结算金额”列。利润将从销售收入中扣除各项费用和商品成本。",
+  "Автор: Вадим Макаров · govadik@gmail.com": "作者：Vadim Makarov · govadik@gmail.com",
+  "ВБшка Калькулятор еженедельных отчётов": "Wildberries 周报和净利润计算器",
+  "⚠️ ВНИМАНИЕ!\n\nЭто удалит ВСЕ сохранённые закупочные цены и ВСЮ историю отчётов безвозвратно.\n\nПродолжить?": "⚠️ 注意！\n\n此操作将永久删除所有采购成本和报表历史记录。\n\n是否继续？"
+};
+
+function translate(original) {
+  return isChinese ? (chinese[original] ?? original) : original;
+}
+
+if (isChinese) {
+  document.documentElement.lang = 'zh-CN';
+  document.title = translate(document.title);
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement.closest('script, style')) continue;
+    const original = node.nodeValue.trim();
+    const translated = translate(original);
+    if (original && translated !== original) node.nodeValue = node.nodeValue.replace(original, translated);
+  }
+  document.querySelectorAll('[title], [placeholder]').forEach(element => {
+    for (const attr of ['title', 'placeholder']) {
+      if (element.hasAttribute(attr)) element.setAttribute(attr, translate(element.getAttribute(attr)));
+    }
+  });
+  const heading = document.querySelector('.brand-text h1');
+  const watermark = heading.textContent.match(/[\u2060\u200c\u200d]+/)?.[0] ?? '';
+  heading.textContent = 'Wildberries 周报和净利润计算器' + watermark;
+  const steps = ["在 WB 卖家后台下载周报明细（Финансы → Финансовые отчёты → Детализация → Скачать Excel）。", "拖放文件到此处，或从 Excel 复制数据后按 Ctrl+V 粘贴。", "在黄色单元格输入每件商品的采购单价，利润将自动计算。", "用“💰 导出成本至 Excel”备份采购单价，用“📥 从 Excel 导入成本”恢复。"];
+  document.querySelectorAll('.hint-box li').forEach((item, index) => {
+    item.textContent = steps[index];
+  });
+  document.getElementById('seo-about').innerHTML = `<h2>Wildberries 卖家免费利润计算器</h2>
+  <p>从 Wildberries 卖家后台下载周报明细，导入后为每个货号填写采购单价，即可计算净利润、成本利润率和各项平台费用。</p>
+  <p>计算在浏览器中完成，无需 Wildberries API 密钥或订阅。采购单价保存在当前浏览器，再次导入报表时会自动填入。</p>
+  <h3>主要功能</h3>
+  <ul>
+    <li>自动识别 WB 报表列，按货号计算利润和成本利润率</li>
+    <li>处理退货、费用调整、入库和会员计划项目</li>
+    <li>通过 Excel 导入或导出采购成本，通过 CSV 导出结果</li>
+    <li>在浏览器中保留报表历史记录，查看每周利润变化</li>
+  </ul>`;
+  document.querySelectorAll('a[href="instruction.html"]').forEach(link => {
+    link.href = 'instruction-zh.html';
+  });
+}
+</script>
+
+<script>
 // Spotlight cursor effect
 document.addEventListener('mousemove', (e) => {
   const spotlight = document.getElementById('spotlight');
@@ -1575,10 +1760,10 @@ function processFile(file) {
       const workbook = XLSX.read(data, { type: 'array' });
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
       const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
-      if (jsonData.length < 2) { showStatus('err', 'Файл пустой или не содержит данных'); return; }
+      if (jsonData.length < 2) { showStatus('err', translate('Файл пустой или не содержит данных')); return; }
       parseData(jsonData);
     } catch(err) {
-      showStatus('err', 'Ошибка чтения файла: ' + err.message);
+      showStatus('err', translate('Ошибка чтения файла: ') + err.message);
       console.error(err);
     }
   };
@@ -1635,7 +1820,7 @@ function handlePaste() {
 
 // ==================== PARSE ====================
 function parseData(data) {
-  if (!data || data.length < 2) { showStatus('err', 'Недостаточно данных'); return; }
+  if (!data || data.length < 2) { showStatus('err', translate('Недостаточно данных')); return; }
 
   const headers = data[0].map(h => String(h).trim());
   const idx = {};
@@ -1644,7 +1829,7 @@ function parseData(data) {
   }
 
   if (idx.article === -1 || idx.qty === -1) {
-    showStatus('err', 'Не удалось найти колонки «Артикул» и «Кол-во» в файле. Проверьте, что загружен отчёт WB.');
+    showStatus('err', translate('Не удалось найти колонки «Артикул» и «Кол-во» в файле. Проверьте, что загружен отчёт WB.'));
     return;
   }
 
@@ -1749,17 +1934,18 @@ function parseData(data) {
   render();
 
   const foundCols = Object.keys(idx).filter(k => idx[k] !== -1).map(k => {
-    const names = {'article':'Артикул','name':'Наименование','qty':'Кол-во','revenue':'Выручка','commission':'Комиссия','logistics':'Логистика','storage':'Хранение','penalty':'Штрафы','acquiring':'Эквайринг','toPay':'К перечислению'};
-    return names[k] || k;
+    const names = {'article':'Артикул','name':'Наименование','qty':'Кол-во','revenue':'Выручка','commission':'Комиссия','logistics':'Логистика','storage':'Хранение','penalty':'Штрафы','acquiring':'Эквайринг','toPay':'К перечислению','nomCode':'Код номенклатуры','otherPayments':'Прочие удержания','docType':'Тип документа','saleDate':'Дата продажи','acceptance':'Приёмка','loyaltyParticipation':'Участие в программе лояльности','loyaltyPoints':'Баллы программы лояльности','wbAdjustment':'Корректировка вознаграждения WB','oneTimeAdjustment':'Изменение срока перечисления','loyaltyCompensation':'Компенсация скидки'};
+    return translate(names[k] || k);
   }).join(', ');
 
-  let msg = `✅ Загружено ${rows.length} артикулов. Распознаны колонки: ${foundCols}.`;
+  let msg = isChinese ? `✅ 已加载 ${rows.length} 个商品。已识别列：${foundCols}。`
+    : `✅ Загружено ${rows.length} артикулов. Распознаны колонки: ${foundCols}.`;
 
   if (useAltFormula) {
-    msg += ' ⚠️ Колонка «К перечислению» не найдена. Прибыль считается как: Выручка − Комиссия − Логистика − Хранение − Штрафы − Эквайринг − Прочие удержания − (Себестоимость × Кол-во).';
-    showFormulaBar('warn', 'Формула прибыли: Выручка − Комиссия − Логистика − Хранение − Штрафы − Эквайринг − Прочие удержания − (Себестоимость × Кол-во) (колонка «К перечислению» не найдена). Прочие удержания включают приёмку, лояльность, корректировки ВВ и разовые удержания.');
+    msg += translate(' ⚠️ Колонка «К перечислению» не найдена. Прибыль считается как: Выручка − Комиссия − Логистика − Хранение − Штрафы − Эквайринг − Прочие удержания − (Себестоимость × Кол-во).');
+    showFormulaBar('warn', translate('Формула прибыли: Выручка − Комиссия − Логистика − Хранение − Штрафы − Эквайринг − Прочие удержания − (Себестоимость × Кол-во) (колонка «К перечислению» не найдена). Прочие удержания включают приёмку, лояльность, корректировки ВВ и разовые удержания.'));
   } else {
-    showFormulaBar('ok', 'Формула прибыли: (К перечислению − Логистика − Хранение − Штрафы − Прочие удержания) − (Себестоимость × Кол-во). «Прочие удержания» включают операции при приёмке, программу лояльности, удержанные баллы, корректировки ВВ и разовые изменения срока перечисления.');
+    showFormulaBar('ok', translate('Формула прибыли: (К перечислению − Логистика − Хранение − Штрафы − Прочие удержания) − (Себестоимость × Кол-во). «Прочие удержания» включают операции при приёмке, программу лояльности, удержанные баллы, корректировки ВВ и разовые изменения срока перечисления.'));
   }
 
   showStatus('ok', msg);
@@ -1801,13 +1987,13 @@ function render() {
       empty.style.display = 'block';
       table.style.display = 'none';
       updateTotals();
-      document.getElementById('row-count').textContent = '0 артикулов';
+      document.getElementById('row-count').textContent = translate('0 артикулов');
       document.getElementById('formula-bar').classList.remove('show');
       return;
     }
     empty.style.display = 'none';
     table.style.display = 'table';
-    document.getElementById('row-count').textContent = rows.length + ' артикулов';
+    document.getElementById('row-count').textContent = isChinese ? `${rows.length} 个商品` : rows.length + ' артикулов';
 
     tbody.innerHTML = rows.map(r => {
       const qty = Number((Number(r.qty)||0).toFixed(4));
@@ -1861,7 +2047,7 @@ function render() {
     updateTotals();
   } catch (err) {
     console.error('Render error:', err);
-    showStatus('err', 'Ошибка отображения таблицы: ' + err.message);
+    showStatus('err', translate('Ошибка отображения таблицы: ') + err.message);
   }
 }
 
@@ -1959,17 +2145,17 @@ function addRow() {
   save();
   render();
 }
-function clearAll() { if (!confirm('Очистить всё?')) return; rows = []; nextId = 1; save(); render(); }
+function clearAll() { if (!confirm(translate('Очистить всё?'))) return; rows = []; nextId = 1; save(); render(); }
 function loadDemo() {
   rows = [
-    { id: 1, article: 'SHIRT-001', nomCode: '982657874', name: 'Футболка мужская черная XL, хлопок 100%', qty: 15, revenue: 45000, commission: 9000, logistics: 3500, storage: 200, penalty: 0, acquiring: 450, otherPayments: 0, toPay: 31850, cost: 0 },
-    { id: 2, article: 'SHOE-002', nomCode: '205585460', name: 'Кроссовки Nike Air Max, размер 42-45', qty: 8, revenue: 64000, commission: 12800, logistics: 4200, storage: 350, penalty: 500, acquiring: 640, otherPayments: 0, toPay: 45510, cost: 0 },
-    { id: 3, article: 'BAG-003', nomCode: '446436543', name: 'Рюкзак городской 20л, водонепроницаемый', qty: 22, revenue: 55000, commission: 11000, logistics: 5100, storage: 180, penalty: 0, acquiring: 550, otherPayments: 0, toPay: 38170, cost: 0 },
+    { id: 1, article: 'SHIRT-001', nomCode: '982657874', name: translate('Футболка мужская черная XL, хлопок 100%'), qty: 15, revenue: 45000, commission: 9000, logistics: 3500, storage: 200, penalty: 0, acquiring: 450, otherPayments: 0, toPay: 31850, cost: 0 },
+    { id: 2, article: 'SHOE-002', nomCode: '205585460', name: translate('Кроссовки Nike Air Max, размер 42-45'), qty: 8, revenue: 64000, commission: 12800, logistics: 4200, storage: 350, penalty: 500, acquiring: 640, otherPayments: 0, toPay: 45510, cost: 0 },
+    { id: 3, article: 'BAG-003', nomCode: '446436543', name: translate('Рюкзак городской 20л, водонепроницаемый'), qty: 22, revenue: 55000, commission: 11000, logistics: 5100, storage: 180, penalty: 0, acquiring: 550, otherPayments: 0, toPay: 38170, cost: 0 },
   ];
   useAltFormula = false;
   nextId = 4; save(); render();
-  showFormulaBar('ok', 'Формула прибыли: (К перечислению − Логистика − Хранение − Штрафы − Прочие удержания) − (Себестоимость × Кол-во). «Прочие удержания» включают операции при приёмке, программу лояльности, удержанные баллы, корректировки ВВ и разовые изменения срока перечисления.');
-  showStatus('ok', 'Демо-данные загружены. Попробуйте ввести себестоимость в жёлтые ячейки.');
+  showFormulaBar('ok', translate('Формула прибыли: (К перечислению − Логистика − Хранение − Штрафы − Прочие удержания) − (Себестоимость × Кол-во). «Прочие удержания» включают операции при приёмке, программу лояльности, удержанные баллы, корректировки ВВ и разовые изменения срока перечисления.'));
+  showStatus('ok', translate('Демо-данные загружены. Попробуйте ввести себестоимость в жёлтые ячейки.'));
 }
 
 // ==================== EXPORT ====================
@@ -2020,7 +2206,7 @@ function downloadPricesExcel() {
 
   const articles = Object.keys(byArticle).sort();
   if (articles.length === 0) {
-    showStatus('warn', '⚠️ Нет артикулов с ценами — сначала загрузите отчёт и/или заполните себестоимость.');
+    showStatus('warn', translate('⚠️ Нет артикулов с ценами — сначала загрузите отчёт и/или заполните себестоимость.'));
     return;
   }
 
@@ -2035,7 +2221,7 @@ function downloadPricesExcel() {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Себестоимость');
   XLSX.writeFile(wb, 'wb_prices_' + new Date().toISOString().slice(0, 10) + '.xlsx');
-  showStatus('ok', '✅ Файл с закупочными ценами (' + articles.length + ' арт.) выгружен.');
+  showStatus('ok', isChinese ? `✅ 已导出 ${articles.length} 个商品的采购成本。` : '✅ Файл с закупочными ценами (' + articles.length + ' арт.) выгружен.');
 }
 
 function handlePricesFile(e) {
@@ -2063,7 +2249,7 @@ function processPricesFile(file) {
       }
       importPrices(aoa);
     } catch (err) {
-      showStatus('err', 'Ошибка чтения файла с ценами: ' + err.message);
+      showStatus('err', translate('Ошибка чтения файла с ценами: ') + err.message);
       console.error(err);
     }
   };
@@ -2071,7 +2257,7 @@ function processPricesFile(file) {
 }
 
 function importPrices(aoa) {
-  if (!aoa || aoa.length < 2) { showStatus('err', 'Файл с ценами пуст или не содержит данных.'); return; }
+  if (!aoa || aoa.length < 2) { showStatus('err', translate('Файл с ценами пуст или не содержит данных.')); return; }
 
   // Определяем колонки по заголовку, если он похож на наш формат; иначе
   // считаем, что порядок фиксирован: A-название, B-артикул, C-код номенклатуры, D-себестоимость.
@@ -2110,7 +2296,7 @@ function importPrices(aoa) {
   saveCosts();
   save();
   render();
-  showStatus('ok', `✅ Цены загружены: обновлено ${updated} артикулов в текущей таблице` + (added > 0 ? `, ещё ${added} сохранено на будущее (появятся при загрузке отчёта с этими артикулами)` : '') + '.');
+  showStatus('ok', isChinese ? `✅ 已导入成本。当前表格已更新 ${updated} 个商品${added > 0 ? `，另有 ${added} 个商品的成本已保存` : ''}。` : `✅ Цены загружены: обновлено ${updated} артикулов в текущей таблице` + (added > 0 ? `, ещё ${added} сохранено на будущее (появятся при загрузке отчёта с этими артикулами)` : '') + '.');
 }
 
 // ==================== HISTORY (по отчётам: дата, номер, чистая прибыль) ====================
@@ -2118,11 +2304,11 @@ function saveToHistory() {
   const reportNumber = (document.getElementById('report-number').value || '').trim();
   const reportDate = (document.getElementById('report-date').value || '').trim();
   if (!reportNumber) {
-    showStatus('warn', '⚠️ Укажите номер отчёта, чтобы сохранить его в историю.');
+    showStatus('warn', translate('⚠️ Укажите номер отчёта, чтобы сохранить его в историю.'));
     return;
   }
   if (rows.length === 0) {
-    showStatus('warn', '⚠️ Сначала загрузите отчёт — таблица пуста.');
+    showStatus('warn', translate('⚠️ Сначала загрузите отчёт — таблица пуста.'));
     return;
   }
   const t = computeTotals();
@@ -2149,7 +2335,7 @@ function saveToHistory() {
   history.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   saveHistory();
   renderHistory();
-  showStatus('ok', '✅ Отчёт №' + reportNumber + ' сохранён в историю.');
+  showStatus('ok', isChinese ? `✅ 报表 ${reportNumber} 已保存到历史记录。` : '✅ Отчёт №' + reportNumber + ' сохранён в историю.');
 }
 
 function removeHistoryEntry(id) {
@@ -2159,7 +2345,7 @@ function removeHistoryEntry(id) {
 }
 
 function fullClear() {
-  if (!confirm('⚠️ ВНИМАНИЕ!\n\nЭто удалит ВСЕ сохранённые закупочные цены и ВСЮ историю отчётов безвозвратно.\n\nПродолжить?')) return;
+  if (!confirm(translate('⚠️ ВНИМАНИЕ!\n\nЭто удалит ВСЕ сохранённые закупочные цены и ВСЮ историю отчётов безвозвратно.\n\nПродолжить?'))) return;
   costByArticle = {};
   history = [];
   nextHistoryId = 1;
@@ -2169,10 +2355,10 @@ function fullClear() {
   save();
   render();
   renderHistory();
-  showStatus('ok', '✅ Все закупочные цены и история отчётов полностью очищены.');
+  showStatus('ok', translate('✅ Все закупочные цены и история отчётов полностью очищены.'));
 }
 function clearHistory() {
-  if (!confirm('Очистить всю историю отчётов?')) return;
+  if (!confirm(translate('Очистить всю историю отчётов?'))) return;
   history = [];
   saveHistory();
   renderHistory();
@@ -2182,7 +2368,7 @@ function renderHistory() {
   const tbody = document.getElementById('history-tbody');
   const empty = document.getElementById('history-empty-state');
   const table = document.getElementById('history-table');
-  document.getElementById('history-count').textContent = 'История: ' + history.length + ' отчётов';
+  document.getElementById('history-count').textContent = isChinese ? `历史记录：${history.length} 份报表` : 'История: ' + history.length + ' отчётов';
 
   if (!tbody) return;
   if (history.length === 0) {
@@ -2212,7 +2398,7 @@ function renderHistory() {
 
 function downloadHistoryCSV() {
   if (history.length === 0) {
-    showStatus('warn', '⚠️ История пуста — нечего выгружать.');
+    showStatus('warn', translate('⚠️ История пуста — нечего выгружать.'));
     return;
   }
   const h = ['Дата_период','Номер_отчёта','Кол-во','Выручка','Расходы_WB','Себестоимость','Чистая_прибыль','Рентаб_%'];
@@ -2248,7 +2434,7 @@ init();
 <script>
 
 function toggleDonate(){let m=document.getElementById('donateModal');m.style.display=m.style.display==='flex'?'none':'flex';}
-function cp(t){navigator.clipboard.writeText(t);alert('Скопировано');}
+function cp(t){navigator.clipboard.writeText(t);alert(translate('Скопировано'));}
 
 function saveCalcToDisk() {
   const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
